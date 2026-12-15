@@ -1,0 +1,6 @@
+apiVersion: v2
+name: admin-signin-service
+description: "Admin Sign-in: authenticates the administrators in the Test Database."
+type: application
+version: 1.0.0
+appVersion: "latest"

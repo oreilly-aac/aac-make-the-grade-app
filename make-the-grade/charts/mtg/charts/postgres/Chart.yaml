@@ -1,0 +1,6 @@
+apiVersion: v2
+name: postgres
+description: "A PostgreSQL instance (stock upstream image) with its own credentials and volume."
+type: application
+version: 1.0.0
+appVersion: "18.6"

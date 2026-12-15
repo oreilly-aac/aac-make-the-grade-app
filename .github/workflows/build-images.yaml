@@ -1,0 +1,74 @@
+# Builds every Make the Grade image with Cloud Native Buildpacks and publishes it to GHCR,
+# so a reader installs the chart from published images and never builds.
+#
+# Tags: the short commit sha, and latest. The chart defaults to latest with
+# pullPolicy Always; the sha tag is for anyone who wants to pin.
+#
+# The generated tree lives under make-the-grade/. Its scripts/build-images.sh does the
+# building (pack with the Paketo builder for every image) and takes REGISTRY, IMAGE_TAG and
+# PUSH from the environment; --list prints the image names, and a name as an argument
+# builds only that image.
+#
+# A hosted runner has about 14 GB free, and each Paketo build leaves an image plus JDK and
+# Maven cache volumes behind, so the job frees the runner's preinstalled toolchains first
+# and builds one image at a time, pruning between them.
+name: Build images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "make-the-grade/**"
+      - ".github/workflows/build-images.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: make-the-grade
+    env:
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Free disk space on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune -af >/dev/null
+          df -h / | tail -1
+
+      - uses: buildpacks/github-actions/setup-pack@v6.2.2
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push, one image at a time
+        env:
+          PUSH: "1"
+        run: |
+          sha="${GITHUB_SHA:0:7}"
+          export IMAGE_TAG="$sha"
+          scripts/build-images.sh --list | while read -r name; do
+            [ -n "$name" ] || continue
+            scripts/build-images.sh "$name"   # the script accepts exactly the names --list prints (pinned in the prompt)
+            # The script may publish straight from the builder (pack --publish) and leave no
+            # local image, so the latest tag is added in the registry, not from a local copy.
+            docker buildx imagetools create -t "$REGISTRY/$name:latest" "$REGISTRY/$name:$sha"
+            docker image rm -f "$REGISTRY/$name:$sha" >/dev/null 2>&1 || true
+            docker volume prune -f >/dev/null
+            df -h / | tail -1
+          done

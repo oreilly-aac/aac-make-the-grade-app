@@ -1,0 +1,49 @@
+# Reporting: Administration Quantum, reads the Student Answers Database (answers-db).
+spring:
+  application:
+    name: reporting-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:${DB_URL:postgresql://localhost:5432/answers}
+    username: ${DB_USER:answers}
+    password: ${DB_PASSWORD:answers}
+    hikari:
+      # answers-db accepts 10 client connections. Reporting holds at most 3 (reporting.dbPoolMax),
+      # the Answer Recorder at most 5: 8 together, so at least one is always free.
+      maximum-pool-size: ${DB_POOL_MAX:3}
+      connection-timeout: 5000
+      read-only: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+
+mtg:
+  admin-token:
+    secret: ${ADMIN_TOKEN_SECRET:change-me-admin-token-secret}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false

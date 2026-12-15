@@ -1,0 +1,94 @@
+asyncapi: 3.0.0
+info:
+  title: graded-answer
+  version: 1.0.0
+  description: |
+    A student answer with its grade, published by the Auto Grader and read by the Answer Recorder,
+    which writes it to the Student Answers Database. ADL contract: NAME-VALUE-PAIRS including
+    {student_id, teacher_id, school_id, test_id, question_id, answer, correct}. Contract
+    Abstraction: versioned-event. Released version: contracts/released/graded-answer-v1.yaml
+    (Compatibility Check: backward).
+  x-contract-abstraction: versioned-event
+  x-compatibility-check: backward
+defaultContentType: application/json
+servers:
+  testing-broker:
+    host: testing-broker:5672
+    protocol: amqp
+    description: The Testing Quantum's broker, read across the quantum boundary by the Answer Recorder.
+channels:
+  graded-answer:
+    address: graded-answer
+    servers:
+      - $ref: '#/servers/testing-broker'
+    messages:
+      gradedAnswer:
+        $ref: '#/components/messages/gradedAnswer'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: mtg.testing
+          type: direct
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+operations:
+  publishGradedAnswer:
+    action: send
+    summary: The Auto Grader publishes each graded answer (producer).
+    channel:
+      $ref: '#/channels/graded-answer'
+  recordGradedAnswer:
+    action: receive
+    summary: The Answer Recorder writes it to answers-db (consumer).
+    channel:
+      $ref: '#/channels/graded-answer'
+components:
+  messages:
+    gradedAnswer:
+      name: graded-answer
+      contentType: application/json
+      headers:
+        type: object
+        required:
+          - contract_version
+        properties:
+          contract_version:
+            type: integer
+            const: 1
+      payload:
+        $ref: '#/components/schemas/GradedAnswer'
+  schemas:
+    GradedAnswer:
+      type: object
+      additionalProperties: true
+      required:
+        - contract_version
+        - student_id
+        - teacher_id
+        - school_id
+        - test_id
+        - question_id
+        - answer
+        - correct
+      properties:
+        contract_version:
+          type: integer
+          const: 1
+          description: The version of this contract. A consumer rejects a version it does not know.
+        student_id:
+          type: string
+        teacher_id:
+          type: string
+        school_id:
+          type: string
+        test_id:
+          type: string
+        question_id:
+          type: string
+        answer:
+          type: string
+        correct:
+          type: boolean

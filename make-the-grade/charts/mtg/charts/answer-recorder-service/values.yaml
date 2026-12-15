@@ -1,0 +1,23 @@
+# Answer Recorder: Testing domain, Administration Quantum; reads graded-answer from testing-broker (an edge between the quanta) and writes answers-db.
+name: answer-recorder-service
+image: mtg-answer-recorder-service
+version: v1
+quantum: administration
+domain: testing
+replicas: 1
+# Recreate, never RollingUpdate: an old and a new pod side by side would hold two pools on
+# answers-db at once, and the two clients together must stay under its 10 connections.
+strategy: Recreate
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: "answers-db"
+cache: ""
+broker: "testing-broker"
+tokenSecret: ""
+dbPoolMax: 5
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

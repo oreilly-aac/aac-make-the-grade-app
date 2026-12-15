@@ -1,0 +1,12 @@
+name: qa-cache
+version: v1
+quantum: testing
+image: valkey/valkey:9.2-alpine
+pullPolicy: IfNotPresent
+maxMemory: 256mb
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 384Mi

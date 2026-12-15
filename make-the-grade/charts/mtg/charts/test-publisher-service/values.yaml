@@ -1,0 +1,19 @@
+# Test Publisher: reads scheduled-test from admin-broker (an edge between the quanta) and fills qa-cache.
+name: test-publisher-service
+image: mtg-test-publisher-service
+version: v1
+quantum: testing
+domain: testing
+replicas: 1
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: ""
+cache: "qa-cache"
+broker: "admin-broker"
+tokenSecret: ""
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

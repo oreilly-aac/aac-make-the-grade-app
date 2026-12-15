@@ -1,0 +1,108 @@
+{{- $v := .Values -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $v.name }}-credentials
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  password: {{ include "mtg.secretValue" (dict "namespace" .Release.Namespace "secret" (printf "%s-credentials" $v.name) "key" "password" "value" $v.password) | quote }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $v.name }}-data
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $v.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $v.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $v.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "mtg.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ $v.image }}
+          imagePullPolicy: {{ $v.pullPolicy }}
+          # max_connections is the hard limit on client connections; no slots are held back
+          # for superusers, so with maxConnections 10 the eleventh connection is refused.
+          args:
+            - -c
+            - max_connections={{ $v.maxConnections }}
+            - -c
+            - superuser_reserved_connections=0
+            - -c
+            - reserved_connections=0
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_DB
+              value: {{ $v.database | quote }}
+            - name: POSTGRES_USER
+              value: {{ $v.user | quote }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $v.name }}-credentials
+                  key: password
+            - name: TZ
+              value: {{ .Values.global.timeZone | quote }}
+          # Cheap probes: a TCP connect, which never takes one of the scarce connection slots.
+          readinessProbe:
+            tcpSocket:
+              port: postgres
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: postgres
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $v.name }}-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ $v.name }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+      appProtocol: tcp

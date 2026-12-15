@@ -1,0 +1,6 @@
+apiVersion: v2
+name: admin-gateway
+description: "Admin Gateway: serves the Admin UI and forwards /svc/<service>/ to the Administration services; the forward to Reporting is the ADL's one synchronous hop."
+type: application
+version: 1.0.0
+appVersion: "latest"

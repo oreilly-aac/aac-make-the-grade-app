@@ -1,0 +1,40 @@
+{{- /*
+Scrapes the istio-proxy sidecars' merged stats on 15020. The address is built from the pod IP by a
+relabeling; targetPort 15020 is deliberately NOT used: the Operator resolves targetPort against the
+ports a pod declares, an injected sidecar declares none on 15020, and the target would be dropped.
+*/ -}}
+{{- if and .Values.global.observability.podMonitors (.Capabilities.APIVersions.Has "monitoring.coreos.com/v1/PodMonitor") }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: istio-proxy
+  labels:
+    app.kubernetes.io/part-of: mtg
+    {{- with .Values.global.observability.podMonitorLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchExpressions:
+      - key: security.istio.io/tlsMode
+        operator: Exists
+      - key: app.kubernetes.io/part-of
+        operator: In
+        values: [mtg]
+  podMetricsEndpoints:
+    - path: /stats/prometheus
+      interval: {{ .Values.global.observability.scrapeInterval }}
+      relabelings:
+        # One target per pod: keep only the sidecar container.
+        - action: keep
+          sourceLabels: [__meta_kubernetes_pod_container_name]
+          regex: istio-proxy
+        - sourceLabels: [__meta_kubernetes_pod_ip]
+          targetLabel: __address__
+          regex: (.+)
+          replacement: $1:15020
+        - sourceLabels: [__meta_kubernetes_pod_label_app]
+          targetLabel: app
+        - sourceLabels: [__meta_kubernetes_pod_label_version]
+          targetLabel: version
+{{- end }}

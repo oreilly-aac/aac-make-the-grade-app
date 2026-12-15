@@ -1,0 +1,23 @@
+# Reporting: student, teacher, school and question reports from the Student Answers Database.
+name: reporting-service
+image: mtg-reporting-service
+version: v1
+quantum: administration
+domain: admin
+replicas: 1
+# Recreate, never RollingUpdate: an old and a new pod side by side would hold two pools on
+# answers-db at once, and the two clients together must stay under its 10 connections.
+strategy: Recreate
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: "answers-db"
+cache: ""
+broker: ""
+tokenSecret: "admin"
+dbPoolMax: 3
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

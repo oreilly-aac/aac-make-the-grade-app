@@ -1,0 +1,6 @@
+apiVersion: v2
+name: test-taker-service
+description: "Test Taker: serves questions from qa-cache; publishes student-answer with publisher confirms."
+type: application
+version: 1.0.0
+appVersion: "latest"

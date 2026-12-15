@@ -1,0 +1,10 @@
+Make the Grade is installing in namespace {{ .Release.Namespace }}.
+
+Wait until every Deployment is available (15 of them):
+  kubectl -n {{ .Release.Namespace }} rollout status deploy --timeout=5m
+
+Then reach the UIs through their gateways:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/admin-gateway 8080:8080 &     # Admin UI: http://localhost:8080
+  kubectl -n {{ .Release.Namespace }} port-forward svc/testing-gateway 8081:8080 &   # Student UI: http://localhost:8081
+
+Walk the test day:  scripts/walk-test-day.sh

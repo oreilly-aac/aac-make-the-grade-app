@@ -1,0 +1,14 @@
+# build output
+target/
+**/target/
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.class
+# os / editor
+.DS_Store
+*.swp
+__pycache__/
+# istioctl download by kubernetes-setup/install.sh
+kubernetes-setup/.istio/

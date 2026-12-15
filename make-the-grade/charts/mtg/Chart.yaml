@@ -1,0 +1,29 @@
+apiVersion: v2
+name: mtg
+description: >-
+  Make the Grade, a standardized-testing system for an education authority's schools: eight
+  services in two quanta, two gateways serving the Admin UI and the Student UI, two PostgreSQL
+  databases, a Valkey cache and two RabbitMQ brokers (one per quantum).
+type: application
+version: 1.0.0
+appVersion: "latest"
+kubeVersion: ">=1.29.0-0"
+home: https://github.com/oreilly-aac
+dependencies:
+  # Administration Quantum
+  - {name: admin-signin-service, version: 1.0.0, repository: "file://charts/admin-signin-service", alias: adminSignin}
+  - {name: test-admin-service, version: 1.0.0, repository: "file://charts/test-admin-service", alias: testAdmin}
+  - {name: reporting-service, version: 1.0.0, repository: "file://charts/reporting-service", alias: reporting}
+  - {name: answer-recorder-service, version: 1.0.0, repository: "file://charts/answer-recorder-service", alias: answerRecorder}
+  - {name: admin-gateway, version: 1.0.0, repository: "file://charts/admin-gateway", alias: adminGateway}
+  - {name: postgres, version: 1.0.0, repository: "file://charts/postgres", alias: testDb}
+  - {name: postgres, version: 1.0.0, repository: "file://charts/postgres", alias: answersDb}
+  - {name: rabbitmq, version: 1.0.0, repository: "file://charts/rabbitmq", alias: adminBroker}
+  # Testing Quantum
+  - {name: student-signin-service, version: 1.0.0, repository: "file://charts/student-signin-service", alias: studentSignin}
+  - {name: test-publisher-service, version: 1.0.0, repository: "file://charts/test-publisher-service", alias: testPublisher}
+  - {name: test-taker-service, version: 1.0.0, repository: "file://charts/test-taker-service", alias: testTaker}
+  - {name: auto-grader-service, version: 1.0.0, repository: "file://charts/auto-grader-service", alias: autoGrader}
+  - {name: testing-gateway, version: 1.0.0, repository: "file://charts/testing-gateway", alias: testingGateway}
+  - {name: valkey, version: 1.0.0, repository: "file://charts/valkey", alias: qaCache}
+  - {name: rabbitmq, version: 1.0.0, repository: "file://charts/rabbitmq", alias: testingBroker}

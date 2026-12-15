@@ -1,0 +1,60 @@
+{{- $v := .Values -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $v.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "mtg.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: valkey
+          image: {{ $v.image }}
+          imagePullPolicy: {{ $v.pullPolicy }}
+          args: ["valkey-server", "--maxmemory", "{{ $v.maxMemory }}", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ $v.name }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+      appProtocol: tcp

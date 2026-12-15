@@ -1,0 +1,12 @@
+# Testing Gateway: serves the Student UI and forwards /svc/<service>/ to the Testing services.
+name: testing-gateway
+image: mtg-testing-gateway
+version: v1
+quantum: testing
+replicas: 1
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

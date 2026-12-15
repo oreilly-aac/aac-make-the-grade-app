@@ -1,0 +1,6 @@
+apiVersion: v2
+name: auto-grader-service
+description: "Auto Grader: grades student-answer against qa-cache; publishes graded-answer."
+type: application
+version: 1.0.0
+appVersion: "latest"

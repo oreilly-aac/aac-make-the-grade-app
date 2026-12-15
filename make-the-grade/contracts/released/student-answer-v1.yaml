@@ -1,0 +1,91 @@
+asyncapi: 3.0.0
+info:
+  title: student-answer
+  version: 1.0.0
+  description: |
+    One student's answer to one question, published by the Test Taker once per answer and
+    confirmed durable by the broker before the student sees the next question. Read by the Auto
+    Grader. ADL contract: NAME-VALUE-PAIRS including {student_id, teacher_id, school_id, test_id,
+    question_id, answer}. Contract Abstraction: versioned-event. Released version:
+    contracts/released/student-answer-v1.yaml (Compatibility Check: backward).
+  x-contract-abstraction: versioned-event
+  x-compatibility-check: backward
+defaultContentType: application/json
+servers:
+  testing-broker:
+    host: testing-broker:5672
+    protocol: amqp
+    description: The Testing Quantum's broker.
+channels:
+  student-answer:
+    address: student-answer
+    servers:
+      - $ref: '#/servers/testing-broker'
+    messages:
+      studentAnswer:
+        $ref: '#/components/messages/studentAnswer'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: mtg.testing
+          type: direct
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+operations:
+  publishStudentAnswer:
+    action: send
+    summary: The Test Taker publishes each answer with publisher confirms (producer).
+    channel:
+      $ref: '#/channels/student-answer'
+  gradeStudentAnswer:
+    action: receive
+    summary: The Auto Grader grades it (consumer).
+    channel:
+      $ref: '#/channels/student-answer'
+components:
+  messages:
+    studentAnswer:
+      name: student-answer
+      contentType: application/json
+      headers:
+        type: object
+        required:
+          - contract_version
+        properties:
+          contract_version:
+            type: integer
+            const: 1
+      payload:
+        $ref: '#/components/schemas/StudentAnswer'
+  schemas:
+    StudentAnswer:
+      type: object
+      additionalProperties: true
+      required:
+        - contract_version
+        - student_id
+        - teacher_id
+        - school_id
+        - test_id
+        - question_id
+        - answer
+      properties:
+        contract_version:
+          type: integer
+          const: 1
+          description: The version of this contract. A consumer rejects a version it does not know.
+        student_id:
+          type: string
+        teacher_id:
+          type: string
+        school_id:
+          type: string
+        test_id:
+          type: string
+        question_id:
+          type: string
+        answer:
+          type: string

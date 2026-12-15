@@ -1,0 +1,715 @@
+{
+  "title": "Make the Grade: test day",
+  "uid": "mtg-test-day",
+  "tags": [
+    "mtg",
+    "make-the-grade"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "description": "Series are joined on pods that are up and Running, so a replaced pod's lingering series do not double-count after a rollout.",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "label": "Prometheus",
+        "current": {}
+      },
+      {
+        "name": "namespace",
+        "type": "custom",
+        "query": "mtg",
+        "current": {
+          "text": "mtg",
+          "value": "mtg"
+        },
+        "label": "Namespace"
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "student-answer queue depth",
+      "description": "Messages waiting in student-answer on testing-broker. The ADL holds it below ANSWER_QUEUE_DEPTH_THRESHOLD (100); the red line is that threshold.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 100
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (broker, queue) ((rabbitmq_queue_messages_ready{namespace=\"$namespace\", queue=\"student-answer\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{queue}} ready"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (broker, queue) ((rabbitmq_queue_consumers{namespace=\"$namespace\", queue=\"student-answer\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{queue}} consumers"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "vector(100)",
+          "legendFormat": "ADL threshold (100)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "graded answers per second",
+      "description": "One replica grades about 1000/GRADE_DELAY_MS answers a second. When accepted outruns graded, the queue grows.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((rate(mtg_answers_graded_total{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "graded (Auto Grader)"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((rate(mtg_answers_accepted_total{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "accepted (Test Taker)"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((rate(mtg_answers_recorded_total{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "recorded (Answer Recorder)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Auto Grader replicas",
+      "description": "Desired and available from kube-state-metrics. Scraped counts only the application's own target, never the istio-proxy sidecar's.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_deployment_spec_replicas{namespace=\"$namespace\", deployment=\"auto-grader-service\"})",
+          "legendFormat": "desired"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(kube_deployment_status_replicas_available{namespace=\"$namespace\", deployment=\"auto-grader-service\"})",
+          "legendFormat": "available"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((up{namespace=\"$namespace\", service=\"auto-grader-service\"} == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "scraped (application targets only)"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "vector(8)",
+          "legendFormat": "MAX_AUTO_GRADERS (8)"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "vector(1)",
+          "legendFormat": "MIN_AUTO_GRADERS (1)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "answers-db connections (active, pending) vs the ADL limit (10)",
+      "description": "The Answer Recorder (pool max 5) and Reporting (pool max 3) together hold at most 8 of answers-db's 10 connections. Pending above 0 means a request waited.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((hikaricp_connections_active{namespace=\"$namespace\", service=~\"answer-recorder-service|reporting-service\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "active"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((hikaricp_connections_pending{namespace=\"$namespace\", service=~\"answer-recorder-service|reporting-service\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "pending"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((hikaricp_connections_idle{namespace=\"$namespace\", service=~\"answer-recorder-service|reporting-service\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "idle"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum((hikaricp_connections{namespace=\"$namespace\", service=~\"answer-recorder-service|reporting-service\"}) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "held (pools together)"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "vector(10)",
+          "legendFormat": "ADL limit (10)"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "RED: request rate per service",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (service) ((rate(http_server_requests_seconds_count{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{service}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (service) ((rate(spring_rabbit_listener_seconds_count{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{service}} (messages)"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "RED: errors per service",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (service) ((rate(http_server_requests_seconds_count{namespace=\"$namespace\", status=~\"5..\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{service}} 5xx"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (service) ((rate(spring_rabbit_listener_seconds_count{namespace=\"$namespace\", result=\"failure\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1))",
+          "legendFormat": "{{service}} listener failures"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "RED: duration p50/p95/p99 per service",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (service, le) ((rate(http_server_requests_seconds_bucket{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1)))",
+          "legendFormat": "{{service}} p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (service, le) ((rate(http_server_requests_seconds_bucket{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1)))",
+          "legendFormat": "{{service}} p95"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.99, sum by (service, le) ((rate(http_server_requests_seconds_bucket{namespace=\"$namespace\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1)))",
+          "legendFormat": "{{service}} p99"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Test Taker next-question p95 vs threshold (200 ms)",
+      "description": "GET /next and POST /answer both return the next question. The ADL holds their p95 below 200 ms at 100 concurrent students.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.2
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (service, le) ((rate(http_server_requests_seconds_bucket{namespace=\"$namespace\", service=\"test-taker-service\", uri=~\"/next|/answer\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1)))",
+          "legendFormat": "p95 next question"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (service, le) ((rate(http_server_requests_seconds_bucket{namespace=\"$namespace\", service=\"test-taker-service\", uri=~\"/next|/answer\"}[1m])) * on(namespace, pod) group_left() (max by (namespace, pod) (up{namespace=\"$namespace\"}) == 1) * on(namespace, pod) group_left() (max by (namespace, pod) (kube_pod_status_phase{namespace=\"$namespace\", phase=\"Running\"}) == 1)))",
+          "legendFormat": "p50 next question"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "vector(0.2)",
+          "legendFormat": "NEXT_QUESTION_P95 threshold (200 ms)"
+        }
+      ]
+    }
+  ],
+  "editable": true
+}

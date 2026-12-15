@@ -1,0 +1,91 @@
+# Make the Grade umbrella chart. `helm install` alone brings up a working system: every
+# Deployment's database, cache and broker connections are wired from these values.
+
+global:
+  image:
+    # Default: the published images, ghcr.io/oreilly-aac/mtg-<name>:latest.
+    # Your own build: --set global.image.registry=local --set global.image.pullPolicy=IfNotPresent
+    registry: ghcr.io/oreilly-aac
+    tag: latest
+    pullPolicy: Always
+    # Name of an existing Secret in the namespace for a private registry (imagePullSecrets).
+    pullSecret: ""
+  # The education authority's calendar (IANA zone), passed to every service as TZ.
+  timeZone: UTC
+  ui:
+    # light or dark; the page's ?theme= and the header toggle override it.
+    theme: light
+  tracing:
+    # OTLP/HTTP traces to the in-cluster Tempo. With no Tempo, export only logs warnings.
+    endpoint: http://tempo.observability:4318/v1/traces
+    samplingProbability: "1.0"
+  observability:
+    # PodMonitors are rendered only when the Prometheus Operator CRDs exist.
+    podMonitors: true
+    podMonitorLabels:
+      release: kube-prometheus-stack
+    scrapeInterval: 15s
+    dashboard: true
+    grafanaFolder: Make the Grade
+    # For a plain Prometheus without the Operator: prometheus.io/scrape pod annotations instead.
+    prometheusAnnotations: false
+  istio:
+    # The app waits for its sidecar, so its first broker and database connections succeed.
+    holdApplicationUntilProxyStarts: true
+  # Connection details of the shared resources, looked up by each service's database/cache/broker.
+  databases:
+    test-db: {database: test, user: test}
+    answers-db: {database: answers, user: answers}
+  brokerUser: mtg
+
+# ---- Administration Quantum ----
+adminSignin:
+  replicas: 1
+  dbPoolMax: 3
+testAdmin:
+  replicas: 1
+  dbPoolMax: 5
+reporting:
+  replicas: 1
+  # answers-db accepts 10 connections; Reporting holds at most 3 of them.
+  dbPoolMax: 3
+answerRecorder:
+  replicas: 1
+  # The Answer Recorder holds at most 5: with Reporting, 8 of 10, so one is always free.
+  dbPoolMax: 5
+adminGateway:
+  replicas: 1
+testDb:
+  name: test-db
+  database: test
+  user: test
+  maxConnections: 50
+answersDb:
+  name: answers-db
+  database: answers
+  user: answers
+  # The ADL's MAX_ANSWERS_DB_CONNECTIONS: the eleventh client connection is refused.
+  maxConnections: 10
+adminBroker:
+  name: admin-broker
+  quantum: administration
+
+# ---- Testing Quantum ----
+studentSignin:
+  replicas: 1
+testPublisher:
+  replicas: 1
+testTaker:
+  replicas: 1
+autoGrader:
+  # One replica by default; a fitness function outside this repository scales it out to 8.
+  replicas: 1
+  # GRADE_DELAY_MS: the metered cost of grading one answer (about 5 answers a second per replica).
+  gradeDelayMs: 200
+testingGateway:
+  replicas: 1
+qaCache:
+  name: qa-cache
+testingBroker:
+  name: testing-broker
+  quantum: testing

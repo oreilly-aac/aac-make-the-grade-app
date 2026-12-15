@@ -1,0 +1,43 @@
+# Test Publisher: Testing Quantum. Consumes scheduled-test from admin-broker, writes qa-cache.
+spring:
+  application:
+    name: test-publisher-service
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      url: ${CACHE_URL:redis://localhost:6379}
+  rabbitmq:
+    addresses: ${BROKER_URL:amqp://localhost:5672}
+    username: ${BROKER_USER:mtg}
+    password: ${BROKER_PASSWORD:mtg}
+    listener:
+      simple:
+        observation-enabled: true
+        prefetch: 1
+        default-requeue-rejected: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,redis,rabbit
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false

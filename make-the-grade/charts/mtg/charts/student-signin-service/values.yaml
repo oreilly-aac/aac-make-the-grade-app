@@ -1,0 +1,19 @@
+# Student Sign-in: validates students against the hardcoded roster; reads no database.
+name: student-signin-service
+image: mtg-student-signin-service
+version: v1
+quantum: testing
+domain: testing
+replicas: 1
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: ""
+cache: ""
+broker: ""
+tokenSecret: "student"
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

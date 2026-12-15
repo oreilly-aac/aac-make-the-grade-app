@@ -1,0 +1,146 @@
+{{- $v := .Values -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $v.name }}-credentials
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  username: {{ .Values.global.brokerUser | quote }}
+  password: {{ include "mtg.secretValue" (dict "namespace" .Release.Namespace "secret" (printf "%s-credentials" $v.name) "key" "password" "value" $v.password) | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $v.name }}-config
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+data:
+  enabled_plugins: |
+    [rabbitmq_management,rabbitmq_prometheus].
+  10-mtg.conf: |
+    # Queue depth is both an API (management, 15672) and a metric (Prometheus plugin, 15692).
+    # Per-object metrics give rabbitmq_queue_messages_ready and consumers per queue.
+    prometheus.return_per_object_metrics = true
+    loopback_users.guest = true
+    vm_memory_high_watermark.relative = 0.6
+    disk_free_limit.absolute = 50MB
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $v.name }}-data
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $v.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $v.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: {{ $v.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "mtg.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ printf "%s" $v.name | sha256sum | trunc 12 }}
+    spec:
+      containers:
+        - name: rabbitmq
+          image: {{ $v.image }}
+          imagePullPolicy: {{ $v.pullPolicy }}
+          env:
+            # A fixed node name keeps the durable queues on the volume across pod restarts.
+            - name: RABBITMQ_NODENAME
+              value: rabbit@localhost
+            - name: RABBITMQ_DEFAULT_USER
+              value: {{ .Values.global.brokerUser | quote }}
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $v.name }}-credentials
+                  key: password
+          ports:
+            - name: amqp
+              containerPort: 5672
+              protocol: TCP
+            - name: http-management
+              containerPort: 15672
+              protocol: TCP
+            - name: prometheus
+              containerPort: 15692
+              protocol: TCP
+          # CHEAP probes: a TCP connect on the AMQP port. Never an exec probe that starts the
+          # diagnostics CLI, a second Erlang runtime that routinely outlasts a probe timeout.
+          readinessProbe:
+            tcpSocket:
+              port: amqp
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: amqp
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/rabbitmq
+            - name: config
+              mountPath: /etc/rabbitmq/conf.d/10-mtg.conf
+              subPath: 10-mtg.conf
+            - name: config
+              mountPath: /etc/rabbitmq/enabled_plugins
+              subPath: enabled_plugins
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $v.name }}-data
+        - name: config
+          configMap:
+            name: {{ $v.name }}-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $v.name }}
+  labels:
+    {{- include "mtg.labels" . | nindent 4 }}
+spec:
+  selector:
+    app: {{ $v.name }}
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: amqp
+      appProtocol: tcp
+    - name: http-management
+      port: 15672
+      targetPort: http-management
+      appProtocol: http
+    - name: prometheus
+      port: 15692
+      targetPort: prometheus
+      appProtocol: http
+{{ include "mtg.podMonitor" (dict "ctx" . "port" "prometheus" "path" "/metrics" "label" "broker") }}

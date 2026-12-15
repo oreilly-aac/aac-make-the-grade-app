@@ -1,0 +1,12 @@
+# Admin Gateway: serves the Admin UI and forwards /svc/<service>/ to the Administration services; the forward to Reporting is the ADL's one synchronous hop.
+name: admin-gateway
+image: mtg-admin-gateway
+version: v1
+quantum: administration
+replicas: 1
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

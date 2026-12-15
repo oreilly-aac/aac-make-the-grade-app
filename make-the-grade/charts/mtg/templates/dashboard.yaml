@@ -1,0 +1,14 @@
+{{- if .Values.global.observability.dashboard }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mtg-dashboard-test-day
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: mtg
+  annotations:
+    grafana_folder: {{ .Values.global.observability.grafanaFolder | quote }}
+data:
+  mtg-test-day.json: |-
+{{ .Files.Get "dashboards/mtg-test-day.json" | indent 4 }}
+{{- end }}

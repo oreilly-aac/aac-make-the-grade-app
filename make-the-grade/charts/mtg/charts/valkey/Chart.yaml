@@ -1,0 +1,6 @@
+apiVersion: v2
+name: valkey
+description: "The Question Answer Cache (qa-cache), one Valkey instance (stock upstream image)."
+type: application
+version: 1.0.0
+appVersion: "9.2"

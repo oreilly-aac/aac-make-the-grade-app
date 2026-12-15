@@ -1,0 +1,6 @@
+apiVersion: v2
+name: test-publisher-service
+description: "Test Publisher: reads scheduled-test from admin-broker (an edge between the quanta) and fills qa-cache."
+type: application
+version: 1.0.0
+appVersion: "latest"

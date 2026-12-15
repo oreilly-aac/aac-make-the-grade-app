@@ -1,0 +1,17 @@
+# The Paketo nginx buildpack serves this app with the nginx.conf beside this file (it detects
+# nginx.conf). BP_WEB_SERVER is deliberately NOT set: it would make the buildpack generate its own
+# nginx.conf and drop the /svc/ forwards and /ui-config.json.
+[_]
+schema-version = "0.2"
+id = "mtg-admin-gateway"
+
+[io.buildpacks]
+exclude = ["node_modules", "dist"]
+
+[[io.buildpacks.build.env]]
+name = "BP_NODE_RUN_SCRIPTS"
+value = "build"
+
+[[io.buildpacks.build.env]]
+name = "BP_NODE_VERSION"
+value = "26"

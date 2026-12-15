@@ -1,0 +1,20 @@
+# Admin Sign-in: authenticates the administrators in the Test Database.
+name: admin-signin-service
+image: mtg-admin-signin-service
+version: v1
+quantum: administration
+domain: admin
+replicas: 1
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: "test-db"
+cache: ""
+broker: ""
+tokenSecret: "admin"
+dbPoolMax: 3
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: student-signin-service
+description: "Student Sign-in: validates students against the hardcoded roster; reads no database."
+type: application
+version: 1.0.0
+appVersion: "latest"

@@ -1,0 +1,110 @@
+asyncapi: 3.0.0
+info:
+  title: scheduled-test
+  version: 1.0.0
+  description: |
+    The scheduled test, published once per test day by Test Administration when an administrator
+    starts it, and read by the Test Publisher, which fills the Question Answer Cache. The entire
+    student test travels in one message: questions, choices and answer keys.
+    ADL contract: NAME-VALUE-PAIRS including {test_id, grade_level, questions[question_id, text,
+    choices, answer_key]}. Contract Abstraction: versioned-event. This document is the published
+    schema; contracts/released/scheduled-test-v1.yaml is the released version the build compares
+    it with (Compatibility Check: backward).
+  x-contract-abstraction: versioned-event
+  x-compatibility-check: backward
+defaultContentType: application/json
+servers:
+  admin-broker:
+    host: admin-broker:5672
+    protocol: amqp
+    description: The Administration Quantum's broker.
+channels:
+  scheduled-test:
+    address: scheduled-test
+    servers:
+      - $ref: '#/servers/admin-broker'
+    messages:
+      scheduledTest:
+        $ref: '#/components/messages/scheduledTest'
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: mtg.admin
+          type: direct
+          durable: true
+          autoDelete: false
+          vhost: /
+        bindingVersion: 0.3.0
+operations:
+  publishScheduledTest:
+    action: send
+    summary: Test Administration publishes the scheduled test (producer).
+    channel:
+      $ref: '#/channels/scheduled-test'
+  loadScheduledTest:
+    action: receive
+    summary: The Test Publisher loads it into the Question Answer Cache (consumer).
+    channel:
+      $ref: '#/channels/scheduled-test'
+components:
+  messages:
+    scheduledTest:
+      name: scheduled-test
+      contentType: application/json
+      headers:
+        type: object
+        required:
+          - contract_version
+        properties:
+          contract_version:
+            type: integer
+            const: 1
+      payload:
+        $ref: '#/components/schemas/ScheduledTest'
+  schemas:
+    ScheduledTest:
+      type: object
+      additionalProperties: true
+      required:
+        - contract_version
+        - test_id
+        - grade_level
+        - questions
+      properties:
+        contract_version:
+          type: integer
+          const: 1
+          description: The version of this contract. A consumer rejects a version it does not know.
+        test_id:
+          type: string
+        grade_level:
+          type: integer
+          minimum: 3
+          maximum: 12
+          description: The school year, third through twelfth.
+        title:
+          type: string
+        questions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: true
+            required:
+              - question_id
+              - text
+              - choices
+              - answer_key
+            properties:
+              question_id:
+                type: string
+              text:
+                type: string
+              choices:
+                type: array
+                minItems: 2
+                items:
+                  type: string
+              answer_key:
+                type: string

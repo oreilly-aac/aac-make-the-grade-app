@@ -1,0 +1,20 @@
+# Test Administration: Test Maintenance and Test Scheduling; publishes scheduled-test to admin-broker.
+name: test-admin-service
+image: mtg-test-admin-service
+version: v1
+quantum: administration
+domain: admin
+replicas: 1
+# The resources this service reaches; each becomes DB_URL, CACHE_URL or BROKER_URL.
+database: "test-db"
+cache: ""
+broker: "admin-broker"
+tokenSecret: "admin"
+dbPoolMax: 5
+javaToolOptions: "-XX:+UseSerialGC"
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    memory: 640Mi

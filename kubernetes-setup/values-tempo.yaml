@@ -1,0 +1,15 @@
+# Tempo values that Make the Grade assumes: OTLP ingest on 4317 (gRPC) and 4318 (HTTP).
+#
+#   helm install tempo grafana-community/tempo --version 3.2.1 -n observability -f values-tempo.yaml
+#
+# The app chart's default trace endpoint is http://tempo.observability:4318/v1/traces, so
+# the release name (tempo) and the namespace (observability) are part of the contract;
+# change either and set global.tracing.endpoint on the app chart to match.
+tempo:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318

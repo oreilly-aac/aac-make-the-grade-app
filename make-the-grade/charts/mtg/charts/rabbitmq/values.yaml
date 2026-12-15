@@ -1,0 +1,15 @@
+name: rabbitmq
+version: v1
+quantum: administration
+image: rabbitmq:4.4.0-management-alpine
+pullPolicy: IfNotPresent
+# Empty: a random password for user mtg, kept across upgrades (Secret <name>-credentials, key password).
+password: ""
+storage: 1Gi
+storageClassName: ""
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

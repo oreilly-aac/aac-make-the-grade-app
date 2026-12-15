@@ -1,0 +1,6 @@
+apiVersion: v2
+name: answer-recorder-service
+description: "Answer Recorder: Testing domain, Administration Quantum; reads graded-answer from testing-broker (an edge between the quanta) and writes answers-db."
+type: application
+version: 1.0.0
+appVersion: "latest"

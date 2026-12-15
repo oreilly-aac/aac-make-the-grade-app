@@ -1,0 +1,16 @@
+# Project descriptor for the Java service images: the whole mono-repo is the build context (the
+# parent pom.xml is needed), minus what the Maven build never reads.
+[_]
+schema-version = "0.2"
+id = "mtg-java-service"
+
+[io.buildpacks]
+exclude = [
+  "gateways",
+  "charts",
+  "scripts",
+  "contracts",
+  "**/target",
+  "**/node_modules",
+  ".git",
+]

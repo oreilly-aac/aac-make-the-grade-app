@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>mtg</groupId>
+    <artifactId>mtg</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+  <artifactId>architecture-fitness</artifactId>
+  <name>Architecture fitness functions (the static half of the ADL)</name>
+  <description>
+    ./mvnw verify runs these: one build test per static ADL ASSERT, each named by the ASSERT it executes.
+    The eight services are test-scope dependencies only so their classes can be imported and analyzed.
+  </description>
+
+  <dependencies>
+    <dependency><groupId>mtg</groupId><artifactId>admin-signin-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>test-admin-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>reporting-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>student-signin-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>test-publisher-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>test-taker-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>auto-grader-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>mtg</groupId><artifactId>answer-recorder-service</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+
+    <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><version>${archunit.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>net.sourceforge.pmd</groupId><artifactId>pmd-java</artifactId><version>${pmd.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>${json-schema-validator.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>tools.jackson.dataformat</groupId><artifactId>jackson-dataformat-yaml</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <systemPropertyVariables>
+            <mtg.root>${mtg.root}</mtg.root>
+          </systemPropertyVariables>
+          <!-- Print every test's display name, which quotes the ASSERT it executes. -->
+          <reportFormat>plain</reportFormat>
+          <trimStackTrace>false</trimStackTrace>
+          <statelessTestsetInfoReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5StatelessTestsetInfoReporter">
+            <usePhrasedFileName>false</usePhrasedFileName>
+            <usePhrasedClassNameInRunning>true</usePhrasedClassNameInRunning>
+            <usePhrasedClassNameInTestCaseSummary>true</usePhrasedClassNameInTestCaseSummary>
+          </statelessTestsetInfoReporter>
+          <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+            <usePhrasedFileName>false</usePhrasedFileName>
+            <usePhrasedTestSuiteClassName>true</usePhrasedTestSuiteClassName>
+            <usePhrasedTestCaseClassName>true</usePhrasedTestCaseClassName>
+            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+          </statelessTestsetReporter>
+          <consoleOutputReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5ConsoleOutputReporter">
+            <usePhrasedFileName>true</usePhrasedFileName>
+          </consoleOutputReporter>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

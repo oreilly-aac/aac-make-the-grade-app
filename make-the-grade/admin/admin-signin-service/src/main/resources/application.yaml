@@ -1,0 +1,47 @@
+# Admin Sign-in: Administration Quantum, reads the administrators in the Test Database.
+spring:
+  application:
+    name: admin-signin-service
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # DB_URL is the uniform, machine-checkable postgresql://host:5432/db URL; JDBC adds its prefix.
+    url: jdbc:${DB_URL:postgresql://localhost:5432/test}
+    username: ${DB_USER:test}
+    password: ${DB_PASSWORD:test}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:3}
+      minimum-idle: 1
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+
+mtg:
+  admin-token:
+    secret: ${ADMIN_TOKEN_SECRET:change-me-admin-token-secret}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+  otlp:
+    metrics:
+      export:
+        enabled: false

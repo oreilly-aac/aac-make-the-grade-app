@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- The repository root is the system: Make the Grade (mtg). -->
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.1.2</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>mtg</groupId>
+  <artifactId>mtg</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>Make the Grade</name>
+
+  <modules>
+    <!-- Administration domain -->
+    <module>admin/admin-signin-service</module>
+    <module>admin/test-admin-service</module>
+    <module>admin/reporting-service</module>
+    <!-- Testing domain -->
+    <module>testing/student-signin-service</module>
+    <module>testing/test-publisher-service</module>
+    <module>testing/test-taker-service</module>
+    <module>testing/auto-grader-service</module>
+    <module>testing/answer-recorder-service</module>
+    <!-- The static half of the ADL, executed by the build -->
+    <module>architecture-fitness</module>
+  </modules>
+
+  <properties>
+    <java.version>25</java.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <archunit.version>1.5.1</archunit.version>
+    <pmd.version>7.29.0</pmd.version>
+    <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
+    <json-schema-validator.version>3.0.9</json-schema-validator.version>
+    <mtg.root>${maven.multiModuleProjectDirectory}</mtg.root>
+  </properties>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-pmd-plugin</artifactId>
+          <version>${maven-pmd-plugin.version}</version>
+          <dependencies>
+            <dependency>
+              <groupId>net.sourceforge.pmd</groupId>
+              <artifactId>pmd-java</artifactId>
+              <version>${pmd.version}</version>
+            </dependency>
+            <dependency>
+              <groupId>net.sourceforge.pmd</groupId>
+              <artifactId>pmd-core</artifactId>
+              <version>${pmd.version}</version>
+            </dependency>
+          </dependencies>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <!-- ADL Engineering Practices: cyclomatic complexity of every method < MAX_CYCLOMATIC_COMPLEXITY (10). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <configuration>
+          <rulesets>
+            <ruleset>${mtg.root}/config/pmd/cyclomatic-complexity.xml</ruleset>
+          </rulesets>
+          <printFailingErrors>true</printFailingErrors>
+          <failurePriority>5</failurePriority>
+          <includeTests>false</includeTests>
+          <linkXRef>false</linkXRef>
+          <analysisCache>true</analysisCache>
+        </configuration>
+        <executions>
+          <execution>
+            <id>cyclomatic-complexity</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
